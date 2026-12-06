@@ -12,7 +12,9 @@
     "Other"
   ],
   "activationEvents": [
-    "onCommand:cc-looker.openProject"
+    "onCommand:cc-looker.openProject",
+    "onCommand:cc-looker.showStartPage",
+    "onStartupFinished"
   ],
   "main": "./out/extension.js",
   "contributes": {
@@ -20,6 +22,10 @@
       {
         "command": "cc-looker.openProject",
         "title": "CC Looker: Open Claude Code Project"
+      },
+      {
+        "command": "cc-looker.showStartPage",
+        "title": "CC Looker: Show Start Page"
       }
     ],
     "configuration": {
@@ -34,6 +40,11 @@
           "type": "string",
           "default": "~/Projects",
           "description": "Directory whose immediate subdirectories are always listed as projects, even if they have no Claude Code sessions. They're sorted after (and separately from) projects that do have sessions."
+        },
+        "ccLooker.showStartPageOnEmptyWindow": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically show the CC Looker start page when VS Code opens a window with no folder or workspace. Tip: set \"workbench.startupEditor\" to \"none\" so the built-in Welcome page doesn't open alongside it."
         },
         "ccLooker.openInNewWindow": {
           "type": "boolean",

@@ -1,6 +1,7 @@
-import * as path from "path";
 import * as vscode from "vscode";
 import { listProjects, ProjectEntry } from "./sessionScanner";
+import { projectName, relativeTime, sessionLabel } from "./format";
+import { StartPage } from "./startPage";
 
 interface ProjectQuickPickItem extends vscode.QuickPickItem {
   project?: ProjectEntry;
@@ -11,7 +12,28 @@ export function activate(context: vscode.ExtensionContext) {
     "cc-looker.openProject",
     openProjectCommand
   );
-  context.subscriptions.push(disposable);
+  context.subscriptions.push(
+    disposable,
+    vscode.commands.registerCommand("cc-looker.showStartPage", () =>
+      StartPage.show()
+    )
+  );
+
+  if (shouldShowStartPageOnStartup()) {
+    StartPage.show();
+  }
+}
+
+function shouldShowStartPageOnStartup(): boolean {
+  const isEmptyWindow =
+    !vscode.workspace.workspaceFolders?.length &&
+    !vscode.workspace.workspaceFile;
+  return (
+    isEmptyWindow &&
+    vscode.workspace
+      .getConfiguration("ccLooker")
+      .get<boolean>("showStartPageOnEmptyWindow", true)
+  );
 }
 
 export function deactivate() {}
@@ -85,14 +107,10 @@ function toQuickPickItems(projects: ProjectEntry[]): ProjectQuickPickItem[] {
 }
 
 function toQuickPickItem(project: ProjectEntry): ProjectQuickPickItem {
-  const name = path.basename(project.cwd) || project.cwd;
+  const name = projectName(project);
   const detailParts: string[] = [];
   if (project.sessionCount > 0) {
-    const sessionLabel =
-      project.sessionCount === 1
-        ? "1 session"
-        : `${project.sessionCount} sessions`;
-    detailParts.push(sessionLabel);
+    detailParts.push(sessionLabel(project.sessionCount));
     if (project.lastActive) {
       detailParts.push(relativeTime(project.lastActive));
     }
@@ -109,29 +127,4 @@ function toQuickPickItem(project: ProjectEntry): ProjectQuickPickItem {
     detail: detailParts.join(" · "),
     project,
   };
-}
-
-function relativeTime(date: Date): string {
-  const diffMs = Date.now() - date.getTime();
-  const diffSec = Math.round(diffMs / 1000);
-  const units: [string, number][] = [
-    ["year", 31536000],
-    ["month", 2592000],
-    ["week", 604800],
-    ["day", 86400],
-    ["hour", 3600],
-    ["minute", 60],
-  ];
-
-  if (diffSec < 60) {
-    return "just now";
-  }
-
-  for (const [unit, secs] of units) {
-    const value = Math.floor(diffSec / secs);
-    if (value >= 1) {
-      return `${value} ${unit}${value > 1 ? "s" : ""} ago`;
-    }
-  }
-  return "just now";
 }
